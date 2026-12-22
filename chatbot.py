@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -21,9 +22,11 @@ import metricas as mt
 
 RAIZ = Path(__file__).parent
 MEMORIA = RAIZ / "memoria"
-SEGUNDOS_MAXIMOS = 10
+SEGUNDOS_MAXIMOS = 20  # solo preguntas libres; las sugeridas no usan IA
 FILAS_MAXIMAS = 200
 _HILOS = ThreadPoolExecutor(max_workers=4)
+REGISTRO = logging.getLogger("chatbot")
+logging.basicConfig(level=logging.INFO)
 MODELOS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]
 
 ESQUEMA = """Tablas (DuckDB). Horas en hora de Colombia. Datos del 2026-02-01 06:11 al 2026-02-11 15:00.
@@ -107,6 +110,7 @@ def preguntar_ia(prompt: str, hasta: float, como_json: bool = False) -> str | No
         resto = hasta - time.time()
         if resto < 1:
             return None
+        inicio = time.time()
         try:
             # Gemini pide un plazo minimo de 10 s en el servidor; el limite real lo controla este hilo.
             cliente = genai.Client(api_key=clave, http_options=types.HttpOptions(
@@ -116,9 +120,12 @@ def preguntar_ia(prompt: str, hasta: float, como_json: bool = False) -> str | No
             tarea = _HILOS.submit(cliente.models.generate_content, model=modelo, contents=prompt, config=cfg)
             r = tarea.result(timeout=resto)
             if r.text:
+                REGISTRO.info("Gemini %s respondió en %.1f s", modelo, time.time() - inicio)
                 return r.text
-        except Exception:
-            continue  # 429, 503, 504, demora o cualquier otro: pasa al siguiente modelo
+        except Exception as e:  # 429, 503, 504, demora o cualquier otro: pasa al siguiente modelo
+            motivo = "tiempo agotado" if isinstance(e, TimeoutError) else f"{getattr(e, 'code', '')} {type(e).__name__}"
+            REGISTRO.warning("Gemini %s falló tras %.1f s: %s", modelo, time.time() - inicio, motivo.strip())
+            continue
     return None
 
 
@@ -215,19 +222,24 @@ def _tabla_texto(df: pd.DataFrame, n: int = 30) -> str:
     return d.to_csv(index=False)
 
 
+def _valor(c, v):
+    if isinstance(v, pd.Timestamp):
+        return f"{v:%d/%m} a las {mt.hora(v)}"
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and pd.notna(v):
+        return mt.pct(v, 1) if "porcentaje" in c else mt.num(v)
+    return str(v)
+
+
 def _frase_codigo(df: pd.DataFrame) -> str:
+    """Resumen natural del resultado cuando la IA no alcanza a explicarlo."""
     if df.empty:
-        return "La consulta no encontró datos para esa pregunta."
+        return "No encontré datos para esa pregunta. Prueba con otro día u otra hora."
     fila = df.iloc[0]
-    partes = []
-    for c, v in list(fila.items())[:5]:
-        if isinstance(v, pd.Timestamp):
-            v = f"{v:%d/%m} {mt.hora(v)}"
-        elif isinstance(v, (int, float)) and not isinstance(v, bool) and pd.notna(v):
-            v = mt.pct(v, 1) if "porcentaje" in c else mt.num(v)
-        partes.append(f"{c.replace('_', ' ')}: {v}")
-    extra = f" (y {len(df) - 1} fila(s) más, ver tabla)" if len(df) > 1 else ""
-    return "Resultado: " + "; ".join(partes) + extra + "."
+    partes = [f"{c.replace('_', ' ')} {_valor(c, v)}" for c, v in list(fila.items())[:5]]
+    if len(df) == 1:
+        return "Según los datos: " + ", ".join(partes) + ". El detalle está en «¿Cómo lo calculé?»."
+    return (f"Encontré {len(df)} resultados. El primero: " + ", ".join(partes) +
+            ". Todos están en «¿Cómo lo calculé?».")
 
 
 def responder(pregunta: str, historial: list, con, cs: pd.DataFrame, umbral: float, r: dict,
@@ -296,7 +308,7 @@ def responder(pregunta: str, historial: list, con, cs: pd.DataFrame, umbral: flo
                     "modo": "ia", "aviso": ""}
         else:
             resp = {"texto": _frase_codigo(df), "sql": sql, "tabla": df.head(50).to_dict("records"),
-                    "modo": "codigo", "aviso": "La IA no alcanzó a explicar: frase armada por código."}
+                    "modo": "codigo", "aviso": "Resumen directo de los datos."}
         _guardar_memoria(llave, resp)
         return resp
     except Exception:
