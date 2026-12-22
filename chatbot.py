@@ -225,7 +225,7 @@ def _tabla_texto(df: pd.DataFrame, n: int = 30) -> str:
 def _valor(c, v):
     if isinstance(v, pd.Timestamp):
         return f"{v:%d/%m} a las {mt.hora(v)}"
-    if isinstance(v, (int, float)) and not isinstance(v, bool) and pd.notna(v):
+    if pd.api.types.is_number(v) and not isinstance(v, bool) and pd.notna(v):
         return mt.pct(v, 1) if "porcentaje" in c else mt.num(v)
     return str(v)
 
