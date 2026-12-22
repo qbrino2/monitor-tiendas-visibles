@@ -289,7 +289,7 @@ def responder(pregunta: str, historial: list, con, cs: pd.DataFrame, umbral: flo
               "4) Termina con 2 preguntas cortas para seguir, en una línea que empiece con 'Para seguir:'.\n"
               "Números con punto de miles (5.617.095) y porcentajes con coma (29,5 %); porcentaje_de_lo_normal 0.3 = 30 %. "
               "Horas en formato 3:27 p. m. Di 'la métrica de tiendas visibles', no 'tiendas'. "
-              "Redondea sin decimales salvo porcentajes. No inventes causas ni cifras que no estén en el resultado. Máximo 70 palabras. Sin markdown de tablas.")
+              "Redondea sin decimales salvo porcentajes. No inventes causas ni cifras que no estén en el resultado. Máximo 70 palabras. Sin emojis ni markdown de tablas.")
         explicacion = preguntar_ia(p2, hasta)
         if explicacion:
             resp = {"texto": explicacion.strip(), "sql": sql, "tabla": df.head(50).to_dict("records"),

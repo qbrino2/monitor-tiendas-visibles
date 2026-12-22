@@ -11,27 +11,26 @@ u, med, m, cs, r = comun.datos()
 con = comun.base(u)
 ocupado = ss.pendiente is not None
 
-st.title("Pregúntale a los datos")
-comun.texto("Escribe tu pregunta como se la harías a una persona. Cada respuesta trae su cifra y cómo se calculó.", "lead")
+st.title("Chatbot")
+comun.texto("Pregunta en lenguaje natural. Cada respuesta incluye la cifra, el periodo y el cálculo usado.", "lead")
 
-ETIQUETAS = {"¿Cuándo?": "📅 ¿Cuándo pasó?", "¿Cuánto?": "📉 ¿Cuánto cayó?", "¿Por qué?": "🔎 ¿Por qué es raro?",
-             "¿Y el domingo?": "🗓️ ¿Y otra semana?"}
+ETIQUETAS = {"¿Cuándo?": "¿Cuándo pasó?", "¿Cuánto?": "¿Cuánto cayó?", "¿Por qué?": "¿Por qué es una caída?",
+             "¿Y el domingo?": "¿Y frente a otra semana?"}
 botones = cb.sugeridas(cs, u)
-comun.texto("<b>Preguntas rápidas</b> (responden siempre, incluso sin internet):")
-for col, (clave, s) in zip(st.columns(len(botones)), botones.items()):
+comun.seccion("Preguntas sugeridas")
+for col, (clave, s) in zip(st.columns(len(botones), gap="small"), botones.items()):
     if col.button(ETIQUETAS[clave], help=s["pregunta"], disabled=ocupado, width="stretch"):
         ss.pendiente = {"pregunta": s["pregunta"], "sugerida": clave}
         st.rerun()
 
-caja = st.container(height=270)
+caja = st.container(height=280)
 with caja:
     if not ss.historial and not ocupado:
-        comun.texto("Por ejemplo: «¿Cuál fue el valor más bajo del 10/02 entre 3 y 5 p. m.?» o "
-                    "«¿Qué día estuvo más alto a las 4 p. m.?»")
+        comun.texto("Ejemplo: «¿Cuál fue el valor más bajo del 10/02 entre 3 y 5 p. m.?»")
     for h in ss.historial:
-        with st.chat_message("user", avatar="🙋"):
+        with st.chat_message("user", avatar=":material/person:"):
             st.write(h["pregunta"])
-        with st.chat_message("assistant", avatar="📊"):
+        with st.chat_message("assistant", avatar=":material/query_stats:"):
             st.write(h["texto"])
             if h.get("aviso"):
                 st.caption(h["aviso"])
@@ -41,17 +40,17 @@ with caja:
                     if h.get("tabla"):
                         st.dataframe(pd.DataFrame(h["tabla"]), hide_index=True)
     if ocupado:
-        with st.chat_message("user", avatar="🙋"):
+        with st.chat_message("user", avatar=":material/person:"):
             st.write(ss.pendiente["pregunta"])
 
 with st.container():
-    texto = st.chat_input("Ej.: ¿Cuál fue el valor más bajo del 10/02 entre 3 y 5 p. m.?", disabled=ocupado)
+    texto = st.chat_input("Escribe tu pregunta", disabled=ocupado)
 if texto and texto.strip() and not ocupado:
     ss.pendiente = {"pregunta": texto.strip(), "sugerida": None}
     st.rerun()
 
 if ss.historial and not ocupado:
-    if st.button("Empezar de nuevo"):
+    if st.button("Nueva conversación"):
         ss.historial = []
         st.rerun()
 

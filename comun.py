@@ -7,30 +7,38 @@ import streamlit as st
 import chatbot as cb
 import metricas as mt
 
-NARANJA, VERDE, TEXTO, GRIS, SUAVE = "#FF441F", "#1DB954", "#2B2B2B", "#8C8C8C", "#FFF4F1"
+NARANJA, TEXTO = "#FF441F", "#2B2B2B"
+GRIS_OSCURO, GRIS, GRIS_CLARO, LINEA = "#4A4A4A", "#9A9A9A", "#C8C8C8", "#EFEFEF"
 
 CSS = """
 <style>
-.block-container {padding-top: 2rem; padding-bottom: 2rem; max-width: 1200px;}
-html, body, [class*="css"], p, li {font-size: 17px;}
-h1 {font-size: 2.3rem !important; font-weight: 800 !important; color: #2B2B2B;}
-h2 {font-size: 1.6rem !important; font-weight: 700 !important; color: #2B2B2B;}
-.lead {font-size: 1.2rem; color: #2B2B2B; line-height: 1.55; margin-bottom: 1rem;}
-.tarjeta {background: #FFF4F1; border-radius: 16px; padding: 1.2rem 1.3rem; box-shadow: 0 2px 10px rgba(0,0,0,.07);
-          min-height: 205px;}
-.tarjeta .n {font-size: 2.2rem; font-weight: 800; color: #FF441F; line-height: 1.1;}
-.tarjeta .n.verde {color: #1DB954;}
-.tarjeta .t {font-size: 1.15rem; font-weight: 700; color: #2B2B2B; margin: .3rem 0;}
-.tarjeta .e {font-size: 1rem; color: #2B2B2B; margin-top: .4rem; line-height: 1.45;}
-.tarjeta .ico {font-size: 2.4rem;}
-.grande {background: #FFF4F1; border-radius: 20px; padding: 1.6rem 1.8rem; box-shadow: 0 2px 12px rgba(0,0,0,.08);}
-.grande .n {font-size: 4.2rem; font-weight: 800; color: #FF441F; line-height: 1;}
-.grande .e {font-size: 1.2rem; color: #2B2B2B; margin-top: .6rem; line-height: 1.5;}
-.mirar {font-size: 1rem; color: #2B2B2B; margin: -.2rem 0 .4rem 0;}
-.titulo-graf {font-size: 1.15rem; font-weight: 700; color: #2B2B2B; margin-top: .6rem;}
-[data-testid="stWidgetLabel"] p {font-size: 1.05rem !important; font-weight: 600;}
-.stButton button p {font-size: 1.05rem;}
-.pie {font-size: 1rem; color: #2B2B2B; border-top: 1px solid #EEE; margin-top: 2.5rem; padding-top: .8rem;}
+.block-container {padding-top: 3.2rem; padding-bottom: 2rem; max-width: 1200px;}
+html, body, [class*="css"], p, li {font-size: 16px;}
+h1 {font-size: 1.85rem !important; font-weight: 700 !important; color: #2B2B2B; padding: .2rem 0 .3rem 0 !important;}
+.marca {display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E6E6E6;
+        padding-bottom: .55rem; margin-bottom: 1.1rem;}
+.marca .nombre {font-size: 1rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2B2B2B;}
+.marca .nombre span {color: #FF441F;}
+.marca .rango {font-size: 1rem; color: #4A4A4A;}
+.seccion {font-size: .95rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #4A4A4A;
+          margin: 1.6rem 0 .7rem 0;}
+.lead {font-size: 1.1rem; color: #2B2B2B; line-height: 1.5; margin-bottom: .4rem; max-width: 900px;}
+.kpi {background: #FFFFFF; border: 1px solid #E6E6E6; border-radius: 12px; padding: 1rem 1.1rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,.05); height: 160px;}
+.kpi .l {font-size: .95rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #4A4A4A;}
+.kpi .n {font-size: 2.1rem; font-weight: 700; color: #2B2B2B; line-height: 1.2; margin: .25rem 0;}
+.kpi .n.alerta {color: #FF441F;}
+.kpi .c {font-size: 1rem; color: #4A4A4A; line-height: 1.35;}
+.caja {background: #FFF4F1; border-radius: 12px; padding: 1.1rem 1.2rem; box-shadow: 0 1px 4px rgba(0,0,0,.05);
+       height: 175px;}
+.caja .t {font-size: 1.05rem; font-weight: 700; color: #2B2B2B; margin-bottom: .35rem;}
+.caja .t span {color: #FF441F; margin-right: .4rem;}
+.caja .e {font-size: 1rem; color: #2B2B2B; line-height: 1.45;}
+.titulo-graf {font-size: 1.05rem; font-weight: 700; color: #2B2B2B;}
+.mirar {font-size: 1rem; color: #4A4A4A; margin: .1rem 0 .3rem 0;}
+.nota {font-size: 1rem; color: #4A4A4A; border-left: 3px solid #C8C8C8; padding-left: .7rem; margin-top: .8rem;}
+[data-testid="stWidgetLabel"] p {font-size: 1rem !important; font-weight: 600;}
+.pie {font-size: 1rem; color: #4A4A4A; border-top: 1px solid #E6E6E6; margin-top: 2.2rem; padding-top: .7rem;}
 </style>
 """
 
@@ -58,15 +66,36 @@ def datos():
 
 
 def datos_fijos():
-    """Para las paginas de relato: siempre con el limite del 70 %, para que las cifras no cambien."""
+    """Paginas de relato: siempre con el limite del 70 %, para que las cifras no cambien."""
     return calcular(mt.UMBRAL_POR_DEFECTO)
 
 
-def tarjeta(n, e, titulo="", verde=False, ico=""):
-    ico = f"<div class='ico'>{ico}</div>" if ico else ""
-    n = f"<div class='n {'verde' if verde else ''}'>{n}</div>" if n else ""
-    t = f"<div class='t'>{titulo}</div>" if titulo else ""
-    st.markdown(f"<div class='tarjeta'>{ico}{n}{t}<div class='e'>{e}</div></div>", unsafe_allow_html=True)
+def encabezado():
+    _, _, _, r = datos_fijos()
+    st.markdown(f"<div class='marca'><div class='nombre'><span>|</span> Monitor de disponibilidad de tiendas</div>"
+                f"<div class='rango'>Datos: {r['desde']:%d/%m} a {r['hasta']:%d/%m/%Y}</div></div>",
+                unsafe_allow_html=True)
+
+
+def seccion(t):
+    st.markdown(f"<div class='seccion'>{t}</div>", unsafe_allow_html=True)
+
+
+def kpi(etiqueta, numero, contexto, alerta=False):
+    st.markdown(f"<div class='kpi'><div class='l'>{etiqueta}</div><div class='n {'alerta' if alerta else ''}'>"
+                f"{numero}</div><div class='c'>{contexto}</div></div>", unsafe_allow_html=True)
+
+
+def fila_kpis(items):
+    for col, it in zip(st.columns(len(items), gap="small"), items):
+        with col:
+            kpi(*it)
+
+
+def caja(titulo, texto, num=""):
+    num = f"<span>{num}</span>" if num else ""
+    st.markdown(f"<div class='caja'><div class='t'>{num}{titulo}</div><div class='e'>{texto}</div></div>",
+                unsafe_allow_html=True)
 
 
 def texto(html, clase="mirar"):
@@ -81,11 +110,18 @@ def serie_dia(m, dia, desde="00:00", hasta="23:59"):
 
 
 def _estilo(fig, alto):
-    fig.update_layout(height=alto, margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", y=-0.18),
-                      plot_bgcolor="white", font=dict(size=15, color=TEXTO), separators=",.", hovermode="x unified")
-    fig.update_xaxes(tickformat="%H:%M", gridcolor="#F1F1F1")
-    fig.update_yaxes(gridcolor="#F1F1F1", title=None, tickformat=",.0f")
+    fig.update_layout(height=alto, margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", y=-0.28),
+                      plot_bgcolor="white", paper_bgcolor="white", font=dict(size=14, color=TEXTO),
+                      separators=",.", hovermode="x unified")
+    fig.update_xaxes(tickformat="%H:%M", showgrid=False, linecolor=GRIS_CLARO, title="Hora (Colombia)")
+    fig.update_yaxes(gridcolor=LINEA, tickformat=",.0f", zeroline=False, title="Métrica de tiendas visibles")
     return fig
+
+
+def _lineas(fig, d, nombre):
+    fig.add_scatter(x=d.index, y=d.normal, name="Lo normal a esa hora", line=dict(color=GRIS, width=2, dash="dot"))
+    fig.add_scatter(x=d.index, y=d.valor, name=nombre, line=dict(color=GRIS_OSCURO, width=2))
+    fig.add_scatter(x=d.index, y=d.valor.where(d.en_caida == True), name="Caída", line=dict(color=NARANJA, width=3))
 
 
 def grafica_caida(m, x, alto=330, comparar=None, margen="2h"):
@@ -93,22 +129,19 @@ def grafica_caida(m, x, alto=330, comparar=None, margen="2h"):
     fin = min(x.fin + pd.Timedelta(margen), x.dia + pd.Timedelta("23h59min")).strftime("%H:%M")
     d = serie_dia(m, x.dia, ini, fin)
     fig = go.Figure()
-    fig.add_vrect(x0=x.inicio, x1=x.fin + pd.Timedelta("1min"), fillcolor=NARANJA, opacity=0.10, line_width=0,
-                  annotation_text="caída", annotation_position="top left", annotation_font_color=NARANJA)
-    fig.add_scatter(x=d.index, y=d.normal, name="Lo normal a esa hora", line=dict(color=VERDE, width=3, dash="dot"))
+    fig.add_vrect(x0=x.inicio, x1=x.fin + pd.Timedelta("1min"), fillcolor=NARANJA, opacity=0.06, line_width=0)
     if comparar is not None and pd.notna(comparar):
         c = serie_dia(m, comparar, ini, fin)
-        fig.add_scatter(x=d.index, y=c.valor.values, name=mt.fecha(comparar).capitalize(), line=dict(color=GRIS, width=2))
-    fig.add_scatter(x=d.index, y=d.valor, name=mt.fecha(x.dia).capitalize(), line=dict(color=NARANJA, width=3))
+        fig.add_scatter(x=d.index, y=c.valor.values, name=mt.fecha(comparar).capitalize(),
+                        line=dict(color=GRIS_CLARO, width=2))
+    _lineas(fig, d, mt.fecha(x.dia).capitalize())
     return _estilo(fig, alto)
 
 
 def grafica_tramo(d, alto=300):
     t = d.set_index("minuto").reindex(pd.date_range(d.minuto.min(), d.minuto.max(), freq="1min"))
     fig = go.Figure()
-    fig.add_scatter(x=t.index, y=t.normal, name="Lo normal", line=dict(color=VERDE, width=3, dash="dot"))
-    fig.add_scatter(x=t.index, y=t.valor, name="Ese día", line=dict(color=TEXTO, width=2))
-    fig.add_scatter(x=t.index, y=t.valor.where(t.en_caida == True), name="En caída", line=dict(color=NARANJA, width=4))
+    _lineas(fig, t, "Ese día")
     return _estilo(fig, alto)
 
 

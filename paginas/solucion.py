@@ -1,3 +1,4 @@
+import pandas as pd
 import streamlit as st
 
 import comun
@@ -5,45 +6,37 @@ import metricas as mt
 
 med, m, cs, r = comun.datos_fijos()
 
-st.title("Una herramienta que avisa cuándo algo no es normal")
-comun.texto("La métrica sube y baja todos los días: de noche está casi en cero y en la tarde llega a su punto más "
-            "alto. Por eso mirar el número solo no sirve. La herramienta lo compara con lo que suele pasar a esa "
-            "misma hora.", "lead")
+st.title("Detectar caídas comparando con lo normal para cada hora")
+comun.texto("La métrica cambia mucho durante el día: casi cero de madrugada, máxima en la tarde. "
+            "El valor solo no basta; hay que compararlo con la misma hora de otros días.", "lead")
 
-st.header("Cómo funciona, en 3 pasos")
-a, b, c = st.columns(3, gap="medium")
+comun.seccion("Cómo funciona")
+a, b, c = st.columns(3, gap="small")
 with a:
-    comun.tarjeta("", "Para cada minuto mira cuánto marcó la métrica los otros días a esa misma hora. Eso es "
-                      "<b>lo normal</b>.", "1. Compara con lo normal", ico="⚖️")
+    comun.caja("Compara", "Cada minuto se compara con la mediana de ese mismo minuto en los otros días.", "01")
 with b:
-    comun.tarjeta("", f"Si la métrica queda por debajo del {mt.pct(mt.UMBRAL_POR_DEFECTO)} de lo normal durante "
-                      f"{mt.MINUTOS_MINIMOS} minutos o más, lo marca como <b>caída</b> y dice cuándo empezó y terminó.",
-                  "2. Detecta caídas", ico="🚨")
+    comun.caja("Detecta", f"Marca una caída cuando la métrica queda bajo el {mt.pct(mt.UMBRAL_POR_DEFECTO)} de lo "
+                          f"normal durante {mt.MINUTOS_MINIMOS} minutos o más.", "02")
 with c:
-    comun.tarjeta("", "Cualquier persona escribe una pregunta en sus palabras y recibe la respuesta con su cifra y "
-                      "cómo se calculó.", "3. Deja preguntar", ico="💬")
+    comun.caja("Responde", "Un chatbot contesta preguntas en lenguaje natural y muestra cómo calculó cada cifra.", "03")
 
-st.header("Lo que encontró")
-a, b = st.columns(2, gap="medium")
-for col, x in zip((a, b), cs.itertuples()):
-    with col:
-        extra = ""
-        if x.dia_comparado == x.dia_comparado:  # no es vacio
-            extra = (f" Frente al {mt.fecha(x.dia_comparado)} a la misma hora, quedó en "
-                     f"{mt.pct(x.porcentaje_vs_mismo_dia_semana)}.")
-        comun.tarjeta(mt.pct(x.peor_porcentaje),
-                      f"de lo normal el {mt.fecha(x.dia)}, de {mt.hora(x.inicio)} a {mt.hora(x.fin)} "
-                      f"({x.minutos} minutos).{extra}")
+comun.seccion("Caídas detectadas")
+filas = []
+for x in cs.itertuples():
+    filas.append(("Caída del " + x.dia.strftime("%d/%m"), mt.pct(x.peor_porcentaje),
+                  f"de lo normal, {mt.hora(x.inicio)} a {mt.hora(x.fin)} ({x.minutos} min)"
+                  + (f". {mt.pct(x.porcentaje_vs_mismo_dia_semana)} frente al {mt.fecha(x.dia_comparado)}."
+                     if pd.notna(x.dia_comparado) else "."), True))
+filas.append(("Días sin caídas", f"{m.dia.nunique() - len(cs)} de {m.dia.nunique()}", "dentro de lo normal.", False))
+comun.fila_kpis(filas)
 if r["nota_hueco"]:
-    st.write("")
-    comun.texto(r["nota_hueco"])
+    comun.texto(r["nota_hueco"], "nota")
 
-st.header("A quién ayuda")
-a, b, c = st.columns(3, gap="medium")
+comun.seccion("Para quién")
+a, b, c = st.columns(3, gap="small")
 with a:
-    comun.tarjeta("", "Ve en segundos si una bajada es normal para la hora o hay que actuar ya.",
-                  "Al equipo que vigila la operación", ico="👀")
+    comun.caja("Equipo de operación", "Sabe en segundos si una bajada es normal para la hora o requiere acción.")
 with b:
-    comun.tarjeta("", "Sabe cuándo y cuánto duró cada caída, sin pedir un reporte.", "A quien toma decisiones", ico="🧭")
+    comun.caja("Líderes", "Ven cuándo empezó cada caída, cuánto duró y qué tan profunda fue.")
 with c:
-    comun.tarjeta("", "Hace sus propias preguntas sin saber programar.", "A cualquier persona del equipo", ico="🤝")
+    comun.caja("Cualquier persona", "Pregunta en sus palabras, sin escribir consultas ni esperar un reporte.")
