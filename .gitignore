@@ -1,0 +1,7 @@
+.env
+memoria/
+copias/
+__pycache__/
+.streamlit/secrets.toml
+datos/
+caso/
