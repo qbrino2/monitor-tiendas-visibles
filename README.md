@@ -1,5 +1,7 @@
 # Monitor de disponibilidad de tiendas
 
+**App desplegada:** https://monitor-tiendas-visibles-8wd8vfxkzc3jtudu2t6we7.streamlit.app/
+
 Dashboard y chatbot sobre la métrica `synthetic_monitoring_visible_stores` (prueba técnica Rappi Makers 2026).
 Detecta cuándo la métrica cae frente a lo normal para esa hora y permite hacer preguntas en lenguaje natural.
 
